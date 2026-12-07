@@ -666,6 +666,14 @@ And then move on to the more advanced tutorials dealing with <code>vtkbone</code
 </li>
 </ol>
 </div>
+<div class="paragraph">
+<div class="title">n88tools 10.1.0 update</div>
+<p>New <code>--interpol_option</code> in <a href="#n88postfaim">n88postfaim</a> and
+<a href="#n88pistoia">n88pistoia</a>.
+To activate, use option <code>1</code>, which smooths element fields through the mesh nodes for compatibility with interpolation operations in Scanco Medical&#8217;s <code>fe_post</code>.
+The default option <code>0</code> preserves previous numerical results.
+See <a href="#analysis_interpolation">Interpolating element fields</a> and <a href="#n88postfaim_pistoia_failure_load">Pistoia Failure Load Estimate</a>.</p>
+</div>
 </div>
 <div class="sect2">
 <h3 id="installation">1.3. Installation</h3>
@@ -4902,6 +4910,48 @@ which these values are typically not of interest
 (<em>e.g.</em> an axial compression test).</p>
 </div>
 </div>
+<div class="sect4">
+<h5 id="analysis_interpolation">Interpolating element fields</h5>
+<div class="paragraph">
+<p></p>
+</div>
+<div class="paragraph">
+<p>Starting with <code>n88tools</code> 10.1.0, <code>n88postfaim</code> supports
+<code>--interpol_option</code> with integer values <code>0</code> or <code>1</code>. The default, <code>0</code>,
+uses the element values as solved and preserves the numerical results of
+earlier versions. To enable interpolation, use:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>n88postfaim --interpol_option 1 -o analysis.txt radius_slice82_bending.n88model</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Option <code>1</code> extrapolates element values to their nodes, averages contributions
+from neighbouring elements, and interpolates back to the element centres.
+Only existing elements contribute, including at free surfaces. This
+smoothing matches <code>interpol_option=1</code> in Scanco Medical&#8217;s <code>fe_post</code>.</p>
+</div>
+<div class="paragraph">
+<p>Interpolation applies to the <a href="#n88postfaim_strain">Strain</a>,
+<a href="#n88postfaim_plastic_strain">Plastic Strain</a>,
+<a href="#n88postfaim_stress">Stress</a>,
+<a href="#n88postfaim_strain_energy_density">Strain Energy Density</a> and
+<a href="#n88postfaim_von_mises_stress">Von Mises Stress</a> tables before their
+statistics are calculated. Each quantity is smoothed separately, with strain
+energy density and von Mises stress smoothed after derivation. Smoothing
+stress or strain tensors before deriving these scalars would give different
+results. Interpolation uses the complete field before summaries by material.
+Nodal quantities and load sharing are unaffected.</p>
+</div>
+<div class="paragraph">
+<p>Interpolation changes the analysis report without rewriting solved model
+fields. It differs from the solution transfer performed by
+<a href="#n88interpolatesolution">n88interpolatesolution</a>. The
+<a href="#n88postfaim_model_input">Model Input</a> table records the selected
+<code>Interpolation option:</code>. Note this setting when comparing analyses or <code>fe_post</code> results.</p>
+</div>
+</div>
 </div>
 <div class="sect3">
 <h4 id="analysis_file_def">6.3.2. Description of output tables</h4>
@@ -4964,7 +5014,8 @@ Element dim Z:                                                         0.082
 Number of elements:                                                  2667590
 Number of nodes:                                                     3816642
 Number of nodes per element:                                               8
-Dimension of problem:                                                      3</pre>
+Dimension of problem:                                                      3
+Interpolation option:                                                     0</pre>
 </div>
 </div>
 </div>
@@ -5057,6 +5108,10 @@ Number of sets:                                                            2
 <p></p>
 </div>
 <div class="paragraph">
+<p>With <code>--interpol_option 1</code>, these statistics use the
+<a href="#analysis_interpolation">interpolated strain components</a>.</p>
+</div>
+<div class="paragraph">
 <p>Statistics of the six strain components for each element,
 namely the three engineering normal strains
 <code>&#949;<sub>xx</sub></code>, <code>&#949;<sub>yy</sub></code>, <code>&#949;<sub>zz</sub></code>
@@ -5143,6 +5198,10 @@ median      1.376E-04  9.347E-05 -2.057E-03  6.242E-04 -4.044E-03 -9.920E-05</pr
 <p></p>
 </div>
 <div class="paragraph">
+<p>With <code>--interpol_option 1</code>, these statistics use the
+<a href="#analysis_interpolation">interpolated plastic strain components</a>.</p>
+</div>
+<div class="paragraph">
 <p>For models with elastoplastic material definitions, a table of plastic strain
 statistics is produced. To obtain the elastic strain, subtract the plastic
 strain from the total strain, given in the previous table.</p>
@@ -5205,6 +5264,10 @@ median      0.000E+00  0.000E+00  0.000E+00  0.000E+00 -5.584E-04  0.000E+00
 <h5 id="n88postfaim_stress">Stress</h5>
 <div class="paragraph">
 <p></p>
+</div>
+<div class="paragraph">
+<p>With <code>--interpol_option 1</code>, these statistics use the
+<a href="#analysis_interpolation">interpolated stress components</a>.</p>
 </div>
 <div class="paragraph">
 <p>Statistics of the six stress components for each element, including the normal stresses
@@ -5272,6 +5335,10 @@ median     -3.882E+00 -2.612E+00 -1.698E+01  1.640E+00 -1.062E+01 -2.606E-01</pr
 <p></p>
 </div>
 <div class="paragraph">
+<p>With <code>--interpol_option 1</code>, these statistics use the
+<a href="#analysis_interpolation">interpolated strain energy density</a>.</p>
+</div>
+<div class="paragraph">
 <p>Statistics on the strain energy density are reported. See <a href="#n88derivedfields_strain_energy_density">StrainEnergyDensity</a> in <a href="#n88derivedfields">n88derivedfields</a>
 for a definition of the strain energy density.</p>
 </div>
@@ -5332,6 +5399,10 @@ median      2.203E-01</pre>
 <h5 id="n88postfaim_von_mises_stress">Von Mises Stress</h5>
 <div class="paragraph">
 <p></p>
+</div>
+<div class="paragraph">
+<p>With <code>--interpol_option 1</code>, these statistics use the
+<a href="#analysis_interpolation">interpolated von Mises stress</a>.</p>
 </div>
 <div class="paragraph">
 <p>Statistics on the von Mises stress are reported.
@@ -12796,6 +12867,60 @@ mechanics of materials; however, it has been extensively validated with experime
 testing of cadaver bones, and it is the most widely used and accepted
 criterion for image-based linear FE modelling.</p>
 </div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<img src="./images/icons/note.png" alt="Note">
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Starting with <code>n88tools</code> 10.1.0, <code>n88pistoia</code> supports
+<code>--interpol_option</code> with integer values <code>0</code> or <code>1</code>. The default, <code>0</code>,
+uses the element EES values as calculated and preserves the numerical
+results of earlier versions. To enable interpolation, use:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>n88pistoia --interpol_option 1 -o pistoia.txt model.n88model</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Option <code>1</code> first calculates EES as <code>sqrt(2U/E)</code>, where <code>U</code> is strain
+energy density and <code>E</code> is Young&#8217;s modulus, then smooths the EES field
+using the <a href="#analysis_interpolation">element-to-node-to-element averaging</a>
+also available in <code>n88postfaim</code>. This matches the interpolation operation
+selected by <code>interpol_option=1</code> in Scanco Medical&#8217;s <code>fe_post</code>.
+The EES field itself is smoothed, after calculating the square root.</p>
+</div>
+<div class="paragraph">
+<p>Smoothing can lower the upper-tail EES value at the critical-volume
+threshold. Since the failure-load factor is the critical EES divided by
+this value, the estimated failure-load magnitude can increase. The size of
+the change depends on the model; interpolation does not change the chosen
+critical volume or critical strain. Forces, displacements and stiffness
+values are unaffected, and the solved model fields are not rewritten.</p>
+</div>
+<div class="paragraph">
+<p>Interpolation uses the complete EES field before <code>--include</code> or
+<code>--exclude</code> selects materials for the failure analysis. Thus, excluded
+neighbouring materials can still influence the smoothed EES of included
+elements. The resulting EES values are used for the distribution, critical
+threshold, failed-material distribution and factor table.</p>
+</div>
+<div class="paragraph">
+<p>The selected value is recorded as <code>Interpolation option:</code> in the Pistoia
+Failure Load Estimate table. Record this setting when comparing failure
+loads between analyses or with <code>fe_post</code> results.</p>
+</div>
+<div class="paragraph">
+<p>The example below illustrates the default <code>--interpol_option 0</code>.
+The <code>Interpolation option:</code> entry is reported by <code>n88tools</code> 10.1.0 or later.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
 <p>The <em>first</em> sub-table contains the failure load information (the sub-table is
 denoted by a series of horizontal dots). The calculation of the failure load
@@ -12883,6 +13008,7 @@ volumes or critical EES.</p>
  Number of elements in analysis:                      349829
  Excluded material id:                                  none
  ...........................................................
+ Interpolation option:                                     0
  Critical volume (%):                                 2.0000
  Critical EES:                                        0.0070
  EES at vol_crit:                                     0.0131
@@ -13129,6 +13255,20 @@ rotation_center</pre>
 </div>
 <div class="paragraph">
 <p>For details, refer to <a href="#n88postfaim">n88postfaim</a>.</p>
+</div>
+<div class="paragraph">
+<p>In <code>n88tools</code> 10.1.0, <code>faim</code> does not accept or forward
+<code>--interpol_option</code>. To obtain interpolated post-processing statistics,
+run <code>n88postfaim</code> directly after <code>faim</code> completes, for example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>n88postfaim --interpol_option 1 -o analysis.txt model.n88model</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>This writes a separate analysis file using the solved model and its derived
+fields. See <a href="#analysis_interpolation">Interpolating element fields</a>.</p>
 </div>
 <table id="faim_arguments" class="tableblock frame-all grid-all stretch">
 <caption class="title">Table 8. faim arguments not passed to any program</caption>
@@ -14613,6 +14753,14 @@ can copy it and modify it should you wish to modify the analysis.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock">--critical_strain arg</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Specify the fixed critical strain (e.g. 0.007).</p></td>
 </tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">--interpol_option arg</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Interpolate the energy-equivalent strain (EES) field before estimating
+  failure load. Accepts integers 0 (default: use the element values as
+  solved) or 1 (average through the mesh nodes and back to element centres,
+  matching Scanco Medical&#8217;s fe_post interpolation option).
+  See <a href="#n88postfaim_pistoia_failure_load">Pistoia Failure Load Estimate</a>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -14692,6 +14840,16 @@ can copy it and modify it should you wish to modify the analysis.</p>
   a triplet of coordinates.  If not specified, the
   value will be read from the input file. If not available,
   no angular quantities will be calculated.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">--interpol_option arg</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Interpolate element fields before calculating their statistics.
+  Accepts integers 0 (default: use the element values as solved) or 1
+  (average through the mesh nodes and back to element centres, matching
+  Scanco Medical&#8217;s fe_post interpolation option).
+  Applies to strain, plastic strain, stress, strain energy density and
+  von Mises stress; nodal quantities and load sharing are unaffected. See
+  <a href="#analysis_interpolation">Interpolating element fields</a>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -17722,7 +17880,7 @@ The PDF is generated by compiling asciidoc into DocBook
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2025-07-25 09:43:44 -0600
+Last updated 2026-11-27 14:40:47 -0600
 </div>
 </div>
 <script type="text/x-mathjax-config">
